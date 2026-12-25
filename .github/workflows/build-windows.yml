@@ -1,0 +1,43 @@
+name: Build Windows EXE
+
+'on':
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python 3.8 for Windows 7 target
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.8.10'
+
+      - name: Install PyInstaller
+        run: python -m pip install pip==24.3.1 pyinstaller==5.13.2
+
+      - name: Check source syntax
+        run: python -m py_compile tsetmc_probe.py
+
+      - name: Build standalone EXE
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name BourseBan_TSETMC_Probe tsetmc_probe.py
+
+      - name: Prepare package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package | Out-Null
+          Copy-Item dist/BourseBan_TSETMC_Probe.exe package/
+          Copy-Item README_FA.txt package/
+          Copy-Item SECURITY_FA.txt package/
+          Compress-Archive -Path package/* -DestinationPath BourseBan_TSETMC_Probe_Win7_x64.zip -Force
+
+      - name: Upload EXE package
+        uses: actions/upload-artifact@v4
+        with:
+          name: BourseBan_TSETMC_Probe_Win7_x64
+          path: BourseBan_TSETMC_Probe_Win7_x64.zip
+          if-no-files-found: error
